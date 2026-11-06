@@ -11,6 +11,7 @@ import { BeaconGatewayModal } from "./beacon-gateway.jsx";
 import { StaffAttendanceLivePanel } from "./staff-attendance-live.jsx";
 import { PresenceTrackingPanel } from "./presence-tracking.jsx";
 import MuseumHR from "./MuseumHR.jsx"; // 👥 직원관리 (#hr) 모듈
+import OfficeAdminModule from "./office-admin.jsx"; // 🏢 경영지원 (#office) — 차량·보험·자금·결재
 
 // 메인 패널을 LAN(박물관 PC 자체 또는 같은 네트워크)에서 보고 있으면
 // cloudflared 터널이 끊겨도 localhost:5556 으로 직접 접근하여 CCTV가 끊기지 않게 함
@@ -30720,7 +30721,7 @@ function AppInner() {
   const getInitialModule = () => {
     try {
       const hashModule = window.location.hash.replace(/^#/, "");
-      if (["home", "facility", "inventory", "safety", "subagents", "clouddb", "schedule"].includes(hashModule)) return hashModule;
+      if (["home", "facility", "inventory", "safety", "subagents", "clouddb", "schedule", "hr", "reservation", "office"].includes(hashModule)) return hashModule;
     } catch (e) {}
     return "home";
   };
@@ -30915,7 +30916,7 @@ function AppInner() {
           <div className="jamsa-modnav" style={{ display: "flex", gap: 2, background: "rgba(255,255,255,0.08)", padding: 3, borderRadius: 8, overflowX: "auto", scrollbarWidth: "none" }}>
             <button className="jamsa-category-btn" onClick={() => setCategoryGridOpen(true)}
               title="전체 카테고리 보기" style={{ display: "none" }}>
-              📂 전체 ({11})
+              📂 전체 ({12})
             </button>
             <button data-jamsa-module="home" onClick={() => setModule("home")}
               style={{ padding: "6px 16px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700,
@@ -31012,6 +31013,13 @@ function AppInner() {
                 color: module === "reservation" ? "#fff" : "rgba(255,255,255,0.6)" }}>
               🎫 단체예약
             </button>
+            <button data-jamsa-module="office" onClick={() => { window.location.hash = "office"; setModule("office"); }}
+              title="경영지원 — 차량관리·보험관리·자금관리·결재관리"
+              style={{ padding: "6px 16px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700,
+                background: module === "office" ? "linear-gradient(135deg,#0f766e,#0e7490)" : "transparent",
+                color: module === "office" ? "#fff" : "rgba(255,255,255,0.6)" }}>
+              🏢 경영지원
+            </button>
             <a href="/attendance" target="_blank" rel="noopener" title="BLE 출퇴근 시스템 (별도 탭)"
               style={{ padding: "6px 16px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700,
                 background: "linear-gradient(135deg,#10b981,#059669)",
@@ -31096,6 +31104,7 @@ function AppInner() {
           { k:"schedule",    i:"📅", l:"근무일지",     c:"linear-gradient(135deg,#7c3aed,#0891b2)", isModule:true },
           { k:"hr",          i:"👥", l:"직원관리",     c:"linear-gradient(135deg,#c9a96e,#a8864a)", isModule:true },
           { k:"reservation", i:"🎫", l:"단체예약",     c:"linear-gradient(135deg,#5D3A6B,#7B5290)", isModule:true },
+          { k:"office",      i:"🏢", l:"경영지원",     c:"linear-gradient(135deg,#0f766e,#0e7490)", isModule:true },
           { k:"_attend",     i:"👥", l:"출퇴근",       c:"linear-gradient(135deg,#10b981,#059669)", url:"/attendance" },
         ];
         return (
@@ -31203,7 +31212,7 @@ function AppInner() {
               </div>
 
               {/* ─── 1. 모듈 전환 (11개) ─── */}
-              <SectionLabel>🏛 모듈 전환 (11)</SectionLabel>
+              <SectionLabel>🏛 모듈 전환 (12)</SectionLabel>
               <ModBtn k="home"        icon="🗺️" label="통합지도"        color="#059669" />
               <ModBtn k="facility"    icon="🛠"  label="시설점검"        color="#3b5bdb" />
               <ModBtn k="inventory"   icon="📦" label="재고관리"        color="#3b5bdb" />
@@ -31219,6 +31228,7 @@ function AppInner() {
               <ModBtn k="schedule"    icon="📅" label="근무일지"        color="#7c3aed" />
               <ModBtn k="hr"          icon="👥" label="직원관리"        color="#c9a96e" />
               <ModBtn k="reservation" icon="🎫" label="단체예약"        color="#5D3A6B" />
+              <ModBtn k="office"      icon="🏢" label="경영지원 (차량·보험·자금·결재)" color="#0f766e" />
               <a className="jamsa-drawer-btn" href="/attendance" target="_blank" rel="noopener"
                 onClick={close} style={{ background: "transparent", textDecoration: "none" }}>
                 <span style={{ fontSize: 18, width: 24, display: "inline-block" }}>👥</span>
@@ -31295,6 +31305,7 @@ function AppInner() {
         {module === "schedule"  && <WorkScheduleModule currentUser={currentUser} />}
         {module === "hr"        && <MuseumHR userCtx={facUser} onClose={() => { window.location.hash = "home"; setModule("home"); }} />}
         {module === "reservation" && <GroupReservationModule />}
+        {module === "office"    && <OfficeAdminModule currentUser={currentUser} />}
         {module === "subagents" && <AutoSubAgentPage
           report={autoAgentReport}
           enabled={autoAgentEnabled}
