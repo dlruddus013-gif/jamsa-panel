@@ -12,6 +12,7 @@ import { StaffAttendanceLivePanel } from "./staff-attendance-live.jsx";
 import { PresenceTrackingPanel } from "./presence-tracking.jsx";
 import MuseumHR from "./MuseumHR.jsx"; // 👥 직원관리 (#hr) 모듈
 import OfficeAdminModule from "./office-admin.jsx"; // 🏢 경영지원 (#office) — 차량·보험·자금·결재
+import AttendanceHub from "./attendance-hub.jsx"; // 🕐 출퇴근관리 (#attend) — 패널 내 출퇴근 통합
 
 // 메인 패널을 LAN(박물관 PC 자체 또는 같은 네트워크)에서 보고 있으면
 // cloudflared 터널이 끊겨도 localhost:5556 으로 직접 접근하여 CCTV가 끊기지 않게 함
@@ -30721,7 +30722,7 @@ function AppInner() {
   const getInitialModule = () => {
     try {
       const hashModule = window.location.hash.replace(/^#/, "");
-      if (["home", "facility", "inventory", "safety", "subagents", "clouddb", "schedule", "hr", "reservation", "office"].includes(hashModule)) return hashModule;
+      if (["home", "facility", "inventory", "safety", "subagents", "clouddb", "schedule", "hr", "reservation", "office", "attend"].includes(hashModule)) return hashModule;
     } catch (e) {}
     return "home";
   };
@@ -30763,7 +30764,7 @@ function AppInner() {
   useEffect(() => {
     const onHashChange = () => {
       const hashModule = window.location.hash.replace(/^#/, "");
-      if (["home", "facility", "inventory", "safety", "subagents", "clouddb", "schedule", "hr", "reservation"].includes(hashModule)) setModule(hashModule);
+      if (["home", "facility", "inventory", "safety", "subagents", "clouddb", "schedule", "hr", "reservation", "office", "attend"].includes(hashModule)) setModule(hashModule);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -31020,12 +31021,13 @@ function AppInner() {
                 color: module === "office" ? "#fff" : "rgba(255,255,255,0.6)" }}>
               🏢 경영지원
             </button>
-            <a href="/attendance" target="_blank" rel="noopener" title="BLE 출퇴근 시스템 (별도 탭)"
+            <button data-jamsa-module="attend" onClick={() => { window.location.hash = "attend"; setModule("attend"); }}
+              title="출퇴근관리 — 오늘 출퇴근·월별 근태표·정정·휴가 (패널·휴대폰·BLE 통합)"
               style={{ padding: "6px 16px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700,
-                background: "linear-gradient(135deg,#10b981,#059669)",
-                color: "#fff", display: "flex", alignItems: "center", gap: 4, textDecoration: "none" }}>
-              👥 출퇴근 <span style={{ fontSize: 9, opacity: 0.8 }}>↗</span>
-            </a>
+                background: module === "attend" ? "linear-gradient(135deg,#10b981,#059669)" : "rgba(16,185,129,0.18)",
+                color: "#fff" }}>
+              🕐 출퇴근
+            </button>
           </div>
         </div>
         {/* 📱 모바일 전용: 햄버거 + 사용자 이름 */}
@@ -31105,7 +31107,7 @@ function AppInner() {
           { k:"hr",          i:"👥", l:"직원관리",     c:"linear-gradient(135deg,#c9a96e,#a8864a)", isModule:true },
           { k:"reservation", i:"🎫", l:"단체예약",     c:"linear-gradient(135deg,#5D3A6B,#7B5290)", isModule:true },
           { k:"office",      i:"🏢", l:"경영지원",     c:"linear-gradient(135deg,#0f766e,#0e7490)", isModule:true },
-          { k:"_attend",     i:"👥", l:"출퇴근",       c:"linear-gradient(135deg,#10b981,#059669)", url:"/attendance" },
+          { k:"attend",      i:"🕐", l:"출퇴근관리",   c:"linear-gradient(135deg,#10b981,#059669)", isModule:true },
         ];
         return (
           <div onClick={() => setCategoryGridOpen(false)}
@@ -31229,6 +31231,7 @@ function AppInner() {
               <ModBtn k="hr"          icon="👥" label="직원관리"        color="#c9a96e" />
               <ModBtn k="reservation" icon="🎫" label="단체예약"        color="#5D3A6B" />
               <ModBtn k="office"      icon="🏢" label="경영지원 (차량·보험·자금·결재)" color="#0f766e" />
+              <ModBtn k="attend"      icon="🕐" label="출퇴근관리 (근태·정정·휴가)" color="#059669" />
               <a className="jamsa-drawer-btn" href="/attendance" target="_blank" rel="noopener"
                 onClick={close} style={{ background: "transparent", textDecoration: "none" }}>
                 <span style={{ fontSize: 18, width: 24, display: "inline-block" }}>👥</span>
@@ -31306,6 +31309,7 @@ function AppInner() {
         {module === "hr"        && <MuseumHR userCtx={facUser} onClose={() => { window.location.hash = "home"; setModule("home"); }} />}
         {module === "reservation" && <GroupReservationModule />}
         {module === "office"    && <OfficeAdminModule currentUser={currentUser} />}
+        {module === "attend"    && <AttendanceHub currentUser={currentUser} canManage={["admin", "lead", "ceo"].includes(role6)} />}
         {module === "subagents" && <AutoSubAgentPage
           report={autoAgentReport}
           enabled={autoAgentEnabled}
